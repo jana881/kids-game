@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ركّب الصورة</title>
+<style>
+:root{--bg:#fff4d6;--card:#fff;--ink:#2b2d6e;--accent:#7c4dff;--ok:#2ecc71;--sh:#e8d6a0;--gold:#ffb800;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a33;--card:#2b2750;--ink:#fff3c4;--accent:#9d7bff;--sh:#141126}}
+:root[data-theme="dark"]{--bg:#1d1a33;--card:#2b2750;--ink:#fff3c4;--accent:#9d7bff;--sh:#141126}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;text-align:center;user-select:none;-webkit-user-select:none}
+main{max-width:480px;margin:0 auto;padding:12px 14px 30px}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:46px;font-size:1.3rem;font-weight:700}
+.sm{font:inherit;border:0;border-radius:14px;background:var(--card);color:var(--ink);font-size:1.1rem;font-weight:700;padding:8px 14px;box-shadow:0 3px 0 var(--sh);cursor:pointer}
+.tip{font-size:1.3rem;font-weight:700;margin:6px 0}
+.board{direction:ltr;position:relative;width:min(92vw,400px);aspect-ratio:1;margin:8px auto;display:grid;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:0 6px 0 var(--sh)}
+.board>svg.ref{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
+.slot{position:relative;border:2px dashed rgba(124,77,255,.45);overflow:hidden}
+.board.done .slot{border-color:transparent}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px;min-height:90px}
+.pc{touch-action:none;cursor:grab;border-radius:8px;overflow:hidden;box-shadow:0 4px 0 var(--sh),0 0 0 2px var(--card);position:relative;background:var(--card)}
+.pc svg{display:block;pointer-events:none}
+.pc.sel{outline:5px solid var(--accent)}
+.pc.fit{box-shadow:none;border-radius:0;cursor:default}
+.pc.shk{animation:shk .35s}
+@keyframes shk{25%{translate:-9px}75%{translate:9px}}
+.msg{min-height:40px;font-size:1.8rem;font-weight:700;margin-top:6px;color:var(--ok)}
+.panel{background:var(--card);border-radius:28px;padding:30px 20px;margin-top:30px;box-shadow:0 6px 0 var(--sh)}
+.panel svg{width:180px;height:180px;border-radius:18px}
+.ttl{font-size:2.2rem;font-weight:700;margin:10px 0}
+.stars{font-size:3.4rem;color:var(--gold);margin:6px 0}
+.row{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:14px}
+.go{font:inherit;font-size:1.8rem;font-weight:700;border:0;border-radius:24px;background:var(--accent);color:#fff;padding:12px 40px;min-width:220px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.go:active{transform:translateY(3px)}
+.lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+.lb{font:inherit;border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:10px 2px;font-size:1.5rem;font-weight:700;box-shadow:0 4px 0 var(--sh);cursor:pointer}
+.lb small{display:block;font-size:.85rem;min-height:1.4em;color:var(--gold)}
+.lb.lock{opacity:.45;cursor:default}.lb.lock small{color:var(--ink);font-size:.9rem}
+</style>
+</head>
+<body>
+<main><div class="top" id="top"></div><div id="app"></div></main>
+<script>
+const fl=(x,y,c)=>`<rect x="${x-3}" y="${y}" width="6" height="${255-y}" fill="#2e8b3a"/><circle cx="${x-14}" cy="${y}" r="13" fill="${c}"/><circle cx="${x+14}" cy="${y}" r="13" fill="${c}"/><circle cx="${x}" cy="${y-14}" r="13" fill="${c}"/><circle cx="${x}" cy="${y+14}" r="13" fill="${c}"/><circle cx="${x}" cy="${y}" r="10" fill="#ffd93b"/>`;
+const SC=[
+`<rect width="300" height="300" fill="#8fd3ff"/><circle cx="240" cy="60" r="34" fill="#ffd93b"/><ellipse cx="90" cy="55" rx="40" ry="16" fill="#fff"/><ellipse cx="115" cy="45" rx="28" ry="14" fill="#fff"/><rect y="215" width="300" height="85" fill="#6cc24a"/><rect x="95" y="145" width="120" height="90" fill="#ff8a5c"/><polygon points="80,150 155,88 230,150" fill="#c0392b"/><rect x="140" y="180" width="36" height="55" fill="#7b4a2d"/><rect x="104" y="165" width="28" height="28" fill="#fff7c2"/><rect x="30" y="175" width="14" height="60" fill="#7b4a2d"/><circle cx="37" cy="160" r="34" fill="#2e9e44"/>`,
+`<rect width="300" height="300" fill="#b6e6ff"/><circle cx="60" cy="55" r="32" fill="#ffd93b"/><rect y="170" width="300" height="130" fill="#2f9bd9"/><path d="M0 200 q25 -18 50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#fff" stroke-width="5"/><path d="M0 250 q25 -18 50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#bfe8ff" stroke-width="5"/><polygon points="90,165 215,165 190,200 115,200" fill="#8b4a2b"/><rect x="150" y="90" width="5" height="76" fill="#5a3a22"/><polygon points="157,92 157,160 205,160" fill="#ff5c5c"/><polygon points="147,100 147,160 110,160" fill="#fff"/><ellipse cx="230" cy="255" rx="28" ry="15" fill="#ff9f43"/><polygon points="255,255 280,238 280,272" fill="#ff9f43"/><circle cx="217" cy="251" r="3.5" fill="#222"/>`,
+`<rect width="300" height="300" fill="#a8e0ff"/>`+[["#ff5c5c",124],["#ffa53c",110],["#ffe14d",96],["#4cc76a",82],["#4aa8ff",68],["#9b6bff",54]].map(a=>`<circle cx="150" cy="240" r="${a[1]}" fill="none" stroke="${a[0]}" stroke-width="14"/>`).join("")+`<ellipse cx="60" cy="235" rx="90" ry="50" fill="#5cbf4a"/><ellipse cx="250" cy="248" rx="100" ry="55" fill="#4aae3e"/><rect y="272" width="300" height="28" fill="#3f9b35"/><ellipse cx="60" cy="60" rx="40" ry="16" fill="#fff"/><ellipse cx="85" cy="50" rx="26" ry="13" fill="#fff"/><ellipse cx="235" cy="85" rx="38" ry="15" fill="#fff"/>`,
+`<rect width="300" height="300" fill="#1f2a6b"/><circle cx="230" cy="65" r="34" fill="#fff3b0"/><circle cx="244" cy="56" r="30" fill="#1f2a6b"/>`+[[50,40],[110,75],[170,35],[35,110],[150,120],[270,130]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff"/>`).join("")+`<ellipse cx="80" cy="270" rx="140" ry="70" fill="#1f6b3a"/><ellipse cx="250" cy="280" rx="130" ry="70" fill="#17552d"/><polygon points="120,258 175,165 230,258" fill="#ff8a3d"/><polygon points="175,165 160,258 190,258" fill="#7a3b12"/>`,
+`<rect width="300" height="300" fill="#c9efff"/><circle cx="250" cy="45" r="28" fill="#ffd93b"/><rect y="200" width="300" height="100" fill="#62c24b"/>`+fl(60,140,"#ff6b9a")+fl(150,110,"#ff9f43")+fl(240,150,"#c77dff")
+];
+const T=[[2,2,.4,3],[2,2,.25,3],[2,3,.3,3],[3,2,.25,3],[3,3,.25,4],[3,3,.15,4],[3,4,.2,3],[4,3,.15,3],[4,3,.1,4]];
+const LV=[];T.forEach(t=>{for(let k=0;k<t[3];k++)LV.push({c:t[0],r:t[1],o:t[2],s:(LV.length*2)%5})});
+const NL=LV.length,shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+document.body.insertAdjacentHTML("afterbegin",`<svg width="0" height="0" style="position:absolute"><defs>${SC.map((s,i)=>`<g id="sc${i}">${s}</g>`).join("")}</defs></svg>`);
+const app=document.getElementById("app"),top_=document.getElementById("top");
+let st={u:1,s:[]};
+try{const x=JSON.parse(localStorage.getItem("pz2-prog"));if(x&&x.u)st=x}catch(e){}
+const save=()=>{try{localStorage.setItem("pz2-prog",JSON.stringify(st))}catch(e){}};
+let L=0,C,placed=0,wrong=0,sel=null,ac;
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ar-EG";u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+function beep(a,b,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.setValueAtTime(a,ac.currentTime);o.frequency.exponentialRampToValueAtTime(b,ac.currentTime+d);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function bar(t){top_.innerHTML=`<button class="sm" id="h">الرئيسية</button><span>${t}</span><span style="width:80px"></span>`;document.getElementById("h").onclick=home}
+function full(i,cls){return `<svg class="${cls||""}" viewBox="0 0 300 300" preserveAspectRatio="none"><use href="#sc${i}"/></svg>`}
+function home(){top_.innerHTML="";
+  app.innerHTML=`<div class="panel">${full(0)}<div class="ttl">ركّب الصورة</div><div class="row"><button class="go" id="st">ابدأ اللعبة</button><button class="go" id="lv" style="background:var(--ok)">المراحل</button></div></div>`;
+  document.getElementById("st").onclick=()=>start(0);document.getElementById("lv").onclick=levels}
+function levels(){bar("المراحل");
+  app.innerHTML=`<div class="lvgrid">${LV.map((_,i)=>{const o=i<st.u,s=st.s[i]||0;return `<button class="lb${o?"":" lock"}" data-l="${i}">${o?i+1:"—"}<small>${o?"★".repeat(s):"مقفولة"}</small></button>`}).join("")}</div>`;
+  app.querySelectorAll(".lb").forEach(b=>b.onclick=()=>{const i=+b.dataset.l;if(i<st.u)start(i)})}
+function start(l){
+  L=l;C=LV[l];placed=0;wrong=0;sel=null;bar("المرحلة "+(l+1));
+  const n=C.c*C.r;
+  app.innerHTML=`${l<2?`<div class="tip">اسحب القطعة وحطها مكانها <button class="sm" id="sp">اسمع</button></div>`:""}<div class="board" id="bd" style="grid-template-columns:repeat(${C.c},1fr);grid-template-rows:repeat(${C.r},1fr)">${full(C.s,"ref").replace('class="ref"','class="ref" style="opacity:'+C.o+'"')}${Array.from({length:n},(_,i)=>`<div class="slot" data-i="${i}"></div>`).join("")}</div><div class="msg" id="msg"></div><div class="tray" id="tr"></div>`;
+  if(l<2)document.getElementById("sp").onclick=()=>speak("اسحب القطعة وحطها مكانها");
+  const bd=document.getElementById("bd"),bw=bd.clientWidth,sw=bw/C.c,sh=bw/C.r,pw=Math.min(sw,110),ph=pw*sh/sw,tr=document.getElementById("tr");
+  const cw=300/C.c,ch=300/C.r;
+  shuf(Array.from({length:n},(_,i)=>i)).forEach(i=>{
+    const x=(i%C.c)*cw,y=Math.floor(i/C.c)*ch,d=document.createElement("div");
+    d.className="pc";d.dataset.i=i;d.style.cssText=`width:${pw}px;height:${ph}px`;
+    d.innerHTML=`<svg viewBox="${x} ${y} ${cw} ${ch}" preserveAspectRatio="none" width="100%" height="100%"><use href="#sc${C.s}"/></svg>`;
+    tr.appendChild(d);drag(d)});
+  bd.querySelectorAll(".slot").forEach(s=>s.onclick=()=>{if(sel){try1(sel,s);}});
+}
+function drag(d){
+  let sx,sy,on=false;
+  d.onpointerdown=e=>{on=true;sx=e.clientX;sy=e.clientY;d.setPointerCapture(e.pointerId);d.style.zIndex=20;d.style.transition="none"};
+  d.onpointermove=e=>{if(on)d.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px) scale(1.08)`};
+  d.onpointerup=e=>{
+    if(!on)return;on=false;d.style.zIndex="";
+    const mv=Math.hypot(e.clientX-sx,e.clientY-sy)>10;d.style.transform="";
+    if(!mv){if(sel)sel.classList.remove("sel");sel=sel===d?null:d;if(sel)sel.classList.add("sel");return}
+    const s=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList&&x.classList.contains("slot"));
+    if(s)try1(d,s)};
+}
+function try1(d,s){
+  if(s.dataset.f)return;
+  if(+s.dataset.i===+d.dataset.i){
+    s.dataset.f=1;d.onpointerdown=d.onpointermove=d.onpointerup=null;d.classList.remove("sel");sel=null;
+    d.style.cssText="width:100%;height:100%";d.classList.add("fit");s.appendChild(d);placed++;beep(500,850,.2);
+    if(placed===C.c*C.r)win();
+  }else{wrong++;beep(200,110,.25);d.classList.remove("shk");void d.offsetWidth;d.classList.add("shk")}
+}
+function win(){
+  document.getElementById("bd").classList.add("done");document.querySelector(".board>svg.ref").style.opacity=1;
+  document.getElementById("msg").textContent="برافو!";beep(500,1000,.5);
+  const n=C.c*C.r,s=wrong<=1?3:wrong<=n?2:1;st.s[L]=Math.max(st.s[L]||0,s);if(st.u<=L+1&&L+1<NL)st.u=L+2;save();
+  const last=L===NL-1;
+  setTimeout(()=>{app.innerHTML=`<div class="panel">${full(C.s)}<div class="ttl">${last?"برافو عليك! خلّصت كل المراحل":"برافو! الصورة اكتملت"}</div><div class="stars">${"★".repeat(s)}</div><div class="row">${last?"":`<button class="go" id="nx">التالي</button>`}<button class="go" id="rp" style="background:var(--ok)">تاني</button><button class="go" id="lm" style="background:#ff8a3d">المراحل</button></div></div>`;
+    if(!last)document.getElementById("nx").onclick=()=>start(L+1);document.getElementById("rp").onclick=()=>start(L);document.getElementById("lm").onclick=levels},1800)}
+home();
+</script>
+</body>
+</html>
